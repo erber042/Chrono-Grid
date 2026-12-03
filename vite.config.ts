@@ -5,7 +5,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
-    base: './',
+    base: './Chrono-Grid/',
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
