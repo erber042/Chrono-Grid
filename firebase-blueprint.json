@@ -1,0 +1,127 @@
+{
+  "entities": {
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Private user account settings, default work target configuration, live clock punch state, and custom reset template.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in the header.",
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Account email address (private PII, owner-only access).",
+          "maxLength": 254
+        },
+        "defaultConfig": {
+          "type": "object",
+          "description": "Default weekly target hours, overtime target, and preferred time display format."
+        },
+        "punchState": {
+          "type": "object",
+          "description": "Current day clock-in / clock-out stamp state or null."
+        },
+        "resetTemplate": {
+          "type": "object",
+          "description": "Optional custom weekly template used to prefill new weeks and resets, or null."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the user document was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last settings update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "email",
+        "defaultConfig",
+        "punchState",
+        "resetTemplate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WeekRecord": {
+      "title": "WeekRecord",
+      "description": "Saved work schedule, targets, breaks, and vacation flags for a single ISO calendar week.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the week owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "weekKey": {
+          "type": "string",
+          "description": "ISO 8601 week identifier (e.g. 2026-W49).",
+          "minLength": 8,
+          "maxLength": 8,
+          "pattern": "^[0-9]{4}-W(0[1-9]|[1-4][0-9]|5[0-3])$"
+        },
+        "baseWeeklyTarget": {
+          "type": "number",
+          "description": "Base weekly target hours for this week (0 to 168)."
+        },
+        "overtimeTarget": {
+          "type": "number",
+          "description": "Planned overtime or undertime hours for this week (-100 to 100)."
+        },
+        "days": {
+          "type": "array",
+          "description": "Exactly 7 daily entries (Monday through Sunday) with times, work windows, vacation flags, and bounded breaks."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the week record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last week record update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "weekKey",
+        "baseWeeklyTarget",
+        "overtimeTarget",
+        "days",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserSettings"
+      },
+      "description": "Per-user private profile, global defaults, live punch state, and custom reset template."
+    },
+    "/users/{userId}/weeks/{weekId}": {
+      "schema": {
+        "$ref": "#/entities/WeekRecord"
+      },
+      "description": "Per-user calendar week work logs keyed by ISO week string (YYYY-Www)."
+    }
+  }
+}

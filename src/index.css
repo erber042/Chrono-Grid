@@ -1,0 +1,235 @@
+@import "tailwindcss";
+
+@theme {
+  --font-orbitron: 'Orbitron', sans-serif;
+  --font-rajdhani: 'Rajdhani', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+:root {
+  --neon-cyan: #00f2fe;
+  --neon-magenta: #ff007f;
+  --neon-green: #00ff88;
+  --neon-purple: #9d4edd;
+}
+
+body {
+  font-family: 'Rajdhani', sans-serif;
+  background-color: #070913;
+  color: #e2e8f0;
+  overflow-x: hidden;
+}
+
+/* Glassmorphism Surface */
+.glass-panel {
+  background: rgba(13, 20, 38, 0.68);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(0, 242, 254, 0.22);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5), inset 0 0 12px rgba(255, 255, 255, 0.03);
+  position: relative;
+}
+
+.glass-panel::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(0, 242, 254, 0.6), transparent);
+  border-radius: 9999px;
+  pointer-events: none;
+}
+
+.glass-panel-purple {
+  background: rgba(16, 17, 36, 0.68);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(157, 78, 221, 0.25);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5), inset 0 0 12px rgba(255, 255, 255, 0.03);
+  position: relative;
+}
+
+.glass-panel-purple::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(157, 78, 221, 0.6), transparent);
+  border-radius: 9999px;
+  pointer-events: none;
+}
+
+/* Distinct Per-Weekday Glassmorphism Surfaces */
+.glass-day {
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  position: relative;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+.glass-day::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  border-radius: 9999px;
+  pointer-events: none;
+}
+
+/* Montag - Electric Cyan */
+.glass-day-mo {
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.12) 0%, rgba(11, 19, 36, 0.74) 55%);
+  border: 1px solid rgba(34, 211, 238, 0.30);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 0 18px rgba(34, 211, 238, 0.05);
+}
+.glass-day-mo::before {
+  background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.8), transparent);
+}
+.glass-day-mo:hover:not(.day-vacation) {
+  border-color: rgba(34, 211, 238, 0.55);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), 0 0 24px rgba(34, 211, 238, 0.12);
+}
+
+/* Dienstag - Cobalt Blue */
+.glass-day-di {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.13) 0%, rgba(12, 18, 38, 0.74) 55%);
+  border: 1px solid rgba(96, 165, 250, 0.30);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 0 18px rgba(96, 165, 250, 0.05);
+}
+.glass-day-di::before {
+  background: linear-gradient(90deg, transparent, rgba(96, 165, 250, 0.8), transparent);
+}
+.glass-day-di:hover:not(.day-vacation) {
+  border-color: rgba(96, 165, 250, 0.55);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), 0 0 24px rgba(96, 165, 250, 0.12);
+}
+
+/* Mittwoch - Neon Emerald */
+.glass-day-mi {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(10, 22, 32, 0.74) 55%);
+  border: 1px solid rgba(52, 211, 153, 0.30);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 0 18px rgba(52, 211, 153, 0.05);
+}
+.glass-day-mi::before {
+  background: linear-gradient(90deg, transparent, rgba(52, 211, 153, 0.8), transparent);
+}
+.glass-day-mi:hover:not(.day-vacation) {
+  border-color: rgba(52, 211, 153, 0.55);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), 0 0 24px rgba(52, 211, 153, 0.12);
+}
+
+/* Donnerstag - Solar Amber */
+.glass-day-do {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.12) 0%, rgba(22, 18, 28, 0.74) 55%);
+  border: 1px solid rgba(251, 191, 36, 0.30);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 0 18px rgba(251, 191, 36, 0.05);
+}
+.glass-day-do::before {
+  background: linear-gradient(90deg, transparent, rgba(251, 191, 36, 0.8), transparent);
+}
+.glass-day-do:hover:not(.day-vacation) {
+  border-color: rgba(251, 191, 36, 0.55);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), 0 0 24px rgba(251, 191, 36, 0.12);
+}
+
+/* Freitag - Plasma Coral / Orange */
+.glass-day-fr {
+  background: linear-gradient(135deg, rgba(249, 115, 22, 0.13) 0%, rgba(24, 15, 28, 0.74) 55%);
+  border: 1px solid rgba(251, 146, 60, 0.30);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 0 18px rgba(251, 146, 60, 0.05);
+}
+.glass-day-fr::before {
+  background: linear-gradient(90deg, transparent, rgba(251, 146, 60, 0.8), transparent);
+}
+.glass-day-fr:hover:not(.day-vacation) {
+  border-color: rgba(251, 146, 60, 0.55);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), 0 0 24px rgba(251, 146, 60, 0.12);
+}
+
+/* Samstag - Nebula Purple */
+.glass-day-sa {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.13) 0%, rgba(18, 14, 34, 0.74) 55%);
+  border: 1px solid rgba(192, 132, 252, 0.30);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 0 18px rgba(192, 132, 252, 0.05);
+}
+.glass-day-sa::before {
+  background: linear-gradient(90deg, transparent, rgba(192, 132, 252, 0.8), transparent);
+}
+.glass-day-sa:hover:not(.day-vacation) {
+  border-color: rgba(192, 132, 252, 0.55);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), 0 0 24px rgba(192, 132, 252, 0.12);
+}
+
+/* Sonntag - Nova Pink / Magenta */
+.glass-day-so {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.13) 0%, rgba(24, 13, 30, 0.74) 55%);
+  border: 1px solid rgba(244, 114, 182, 0.30);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 0 18px rgba(244, 114, 182, 0.05);
+}
+.glass-day-so::before {
+  background: linear-gradient(90deg, transparent, rgba(244, 114, 182, 0.8), transparent);
+}
+.glass-day-so:hover:not(.day-vacation) {
+  border-color: rgba(244, 114, 182, 0.55);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), 0 0 24px rgba(244, 114, 182, 0.12);
+}
+
+/* Suggested / Ghost Time Input */
+.suggested-time-input {
+  color: #64748b !important;
+  background: rgba(8, 12, 25, 0.45) !important;
+  border: 1px dashed rgba(0, 242, 254, 0.3) !important;
+  font-style: italic;
+}
+
+.suggested-time-input:focus {
+  color: #ffffff !important;
+  border-style: solid !important;
+  border-color: #00f2fe !important;
+  box-shadow: 0 0 14px rgba(0, 242, 254, 0.35) !important;
+  font-style: normal;
+}
+
+/* Time Picker Dark Mode Icon */
+input[type="time"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.8) hue-rotate(140deg);
+  cursor: pointer;
+  opacity: 0.65;
+  transition: opacity 0.2s;
+}
+
+input[type="time"]::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}
+
+/* Number inputs spin button subtle */
+input[type=number]::-webkit-inner-spin-button, 
+input[type=number]::-webkit-outer-spin-button { 
+  opacity: 0.3;
+}
+input[type=number]:hover::-webkit-inner-spin-button, 
+input[type=number]:hover::-webkit-outer-spin-button { 
+  opacity: 0.8;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #070913;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 242, 254, 0.25);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 242, 254, 0.5);
+}

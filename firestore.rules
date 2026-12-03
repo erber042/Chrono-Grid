@@ -1,0 +1,273 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Hardened Primitives
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidWeekId(weekId) {
+      return weekId is string && weekId.size() == 8 && weekId.matches('^[0-9]{4}-W(0[1-9]|[1-4][0-9]|5[0-3])$');
+    }
+
+    function isValidTimeStr(t) {
+      return t is string && t.size() == 5 && t.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+    }
+
+    function isValidDateKey(d) {
+      return d is string && d.size() == 10 && d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidDayId(dayId) {
+      return dayId is string && dayId in ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'];
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // -------------------------------------------------------------------------
+    // Shared Structural Validation Helpers
+    // -------------------------------------------------------------------------
+    function isValidTrackerConfig(cfg) {
+      return cfg is map
+        && cfg.keys().hasAll(['baseWeeklyTarget', 'overtimeTarget', 'timeDisplayFormat'])
+        && cfg.keys().hasOnly(['baseWeeklyTarget', 'overtimeTarget', 'timeDisplayFormat'])
+        && cfg.baseWeeklyTarget is number
+        && cfg.baseWeeklyTarget >= 0
+        && cfg.baseWeeklyTarget <= 168
+        && cfg.overtimeTarget is number
+        && cfg.overtimeTarget >= -100
+        && cfg.overtimeTarget <= 100
+        && cfg.timeDisplayFormat is string
+        && cfg.timeDisplayFormat in ['decimal', 'hours-minutes'];
+    }
+
+    function isValidPunchState(ps) {
+      return ps == null || (
+        ps is map
+        && ps.keys().hasAll(['dateKey', 'dayId', 'checkedInAt', 'checkedOutAt'])
+        && ps.keys().hasOnly(['dateKey', 'dayId', 'checkedInAt', 'checkedOutAt'])
+        && isValidDateKey(ps.dateKey)
+        && isValidDayId(ps.dayId)
+        && (ps.checkedInAt == null || isValidTimeStr(ps.checkedInAt))
+        && (ps.checkedOutAt == null || isValidTimeStr(ps.checkedOutAt))
+      );
+    }
+
+    function isValidDayItem(day) {
+      return day is map
+        && day.keys().hasAll([
+          'id', 'name', 'shortName', 'isWeekend', 'vacation',
+          'startTime', 'endTime', 'isManualEnd', 'windowStart', 'windowEnd', 'breaks'
+        ])
+        && day.keys().hasOnly([
+          'id', 'name', 'shortName', 'isWeekend', 'vacation',
+          'startTime', 'endTime', 'isManualEnd', 'windowStart', 'windowEnd', 'breaks'
+        ])
+        && isValidDayId(day.id)
+        && day.name is string && day.name.size() >= 1 && day.name.size() <= 20
+        && day.shortName is string && day.shortName.size() >= 1 && day.shortName.size() <= 4
+        && day.isWeekend is bool
+        && day.vacation is bool
+        && isValidTimeStr(day.startTime)
+        && isValidTimeStr(day.endTime)
+        && day.isManualEnd is bool
+        && isValidTimeStr(day.windowStart)
+        && isValidTimeStr(day.windowEnd)
+        && day.breaks is list
+        && day.breaks.size() <= 20
+        && (
+          day.breaks.size() == 0 || (
+            day.breaks[0] is map
+            && day.breaks[0].keys().hasAll(['id', 'start', 'end'])
+            && day.breaks[0].keys().hasOnly(['id', 'start', 'end'])
+            && day.breaks[0].id is string && day.breaks[0].id.size() >= 1 && day.breaks[0].id.size() <= 64
+            && isValidTimeStr(day.breaks[0].start)
+            && isValidTimeStr(day.breaks[0].end)
+          )
+        );
+    }
+
+    function isValidDaysList(days) {
+      return days is list
+        && days.size() == 7
+        && isValidDayItem(days[0])
+        && isValidDayItem(days[1])
+        && isValidDayItem(days[2])
+        && isValidDayItem(days[3])
+        && isValidDayItem(days[4])
+        && isValidDayItem(days[5])
+        && isValidDayItem(days[6]);
+    }
+
+    function isValidResetTemplate(tpl) {
+      return tpl == null || (
+        tpl is map
+        && tpl.keys().hasAll(['savedAt', 'config', 'days'])
+        && tpl.keys().hasOnly(['savedAt', 'config', 'days'])
+        && tpl.savedAt is string && tpl.savedAt.size() >= 10 && tpl.savedAt.size() <= 40
+        && isValidTrackerConfig(tpl.config)
+        && isValidDaysList(tpl.days)
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints
+    // -------------------------------------------------------------------------
+    function isValidUserSettings(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'displayName', 'email', 'defaultConfig',
+          'punchState', 'resetTemplate', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'displayName', 'email', 'defaultConfig',
+          'punchState', 'resetTemplate', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.displayName is string && data.displayName.size() <= 100
+        && data.email is string && data.email.size() <= 254
+        && isValidTrackerConfig(data.defaultConfig)
+        && isValidPunchState(data.punchState)
+        && isValidResetTemplate(data.resetTemplate)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWeekRecord(data, userId, weekId) {
+      return data.keys().hasAll([
+          'ownerId', 'weekKey', 'baseWeeklyTarget', 'overtimeTarget',
+          'days', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'weekKey', 'baseWeeklyTarget', 'overtimeTarget',
+          'days', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidWeekId(data.weekKey)
+        && data.weekKey == weekId
+        && data.baseWeeklyTarget is number
+        && data.baseWeeklyTarget >= 0 && data.baseWeeklyTarget <= 168
+        && data.overtimeTarget is number
+        && data.overtimeTarget >= -100 && data.overtimeTarget <= 100
+        && isValidDaysList(data.days)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules: /users/{userId} (Strict PII Isolation – Owner Only)
+    // -------------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserSettings(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserSettings(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Update preferences / display info
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'defaultConfig', 'updatedAt'])
+          ||
+          // Action 2: Update live punch state
+          incoming().diff(existing()).affectedKeys().hasOnly(['punchState', 'updatedAt'])
+          ||
+          // Action 3: Save or clear custom reset template
+          incoming().diff(existing()).affectedKeys().hasOnly(['resetTemplate', 'updatedAt'])
+          ||
+          // Action 4: Combined settings & backup restore sync
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'email', 'defaultConfig', 'punchState', 'resetTemplate', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // -----------------------------------------------------------------------
+      // Subcollection: /users/{userId}/weeks/{weekId}
+      // -----------------------------------------------------------------------
+      match /weeks/{weekId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidWeekId(weekId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        // Secure List Query without get()/exists() cost explosion
+        allow list: if isOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidWeekId(weekId)
+          && isValidWeekRecord(incoming(), userId, weekId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidWeekId(weekId)
+          && isValidWeekRecord(incoming(), userId, weekId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().weekKey == existing().weekKey
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action 1: Update schedule days only
+            incoming().diff(existing()).affectedKeys().hasOnly(['days', 'updatedAt'])
+            ||
+            // Action 2: Update weekly target settings only
+            incoming().diff(existing()).affectedKeys().hasOnly(['baseWeeklyTarget', 'overtimeTarget', 'updatedAt'])
+            ||
+            // Action 3: Full week schedule & target save / reset / backup restore
+            incoming().diff(existing()).affectedKeys().hasOnly(['baseWeeklyTarget', 'overtimeTarget', 'days', 'updatedAt'])
+          )
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow delete: if isOwner(userId)
+          && isValidId(userId)
+          && isValidWeekId(weekId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+      }
+    }
+  }
+}
