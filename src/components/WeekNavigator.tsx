@@ -10,6 +10,7 @@ import {
   Loader2,
   AlertTriangle,
   History,
+  RefreshCw,
 } from 'lucide-react';
 import { SyncStatus, TimeDisplayFormat, WeekKey, WeekRecord } from '../types';
 import {
@@ -28,11 +29,13 @@ interface WeekNavigatorProps {
   savedWeeks: Record<WeekKey, WeekRecord>;
   timeFormat: TimeDisplayFormat;
   syncStatus: SyncStatus;
+  syncErrorDetail?: string | null;
   isCloudMode: boolean;
   onPrevWeek: () => void;
   onNextWeek: () => void;
   onJumpToWeek: (weekKey: WeekKey) => void;
   onJumpToToday: () => void;
+  onRetrySave?: () => void;
 }
 
 export const WeekNavigator: React.FC<WeekNavigatorProps> = ({
@@ -43,11 +46,13 @@ export const WeekNavigator: React.FC<WeekNavigatorProps> = ({
   savedWeeks,
   timeFormat,
   syncStatus,
+  syncErrorDetail,
   isCloudMode,
   onPrevWeek,
   onNextWeek,
   onJumpToWeek,
   onJumpToToday,
+  onRetrySave,
 }) => {
   const [archiveOpen, setArchiveOpen] = useState(false);
   const archiveRef = useRef<HTMLDivElement | null>(null);
@@ -107,9 +112,24 @@ export const WeekNavigator: React.FC<WeekNavigatorProps> = ({
 
     if (syncStatus === 'error') {
       return (
-        <span className="inline-flex items-center gap-1.5 text-xs font-['Rajdhani'] font-semibold text-rose-300 whitespace-nowrap">
-          <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-          <span>Speicherfehler</span>
+        <span
+          className="inline-flex items-center gap-2 text-xs font-['Rajdhani'] font-semibold text-rose-300 whitespace-nowrap"
+          title={syncErrorDetail || 'Automatisches Speichern fehlgeschlagen'}
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+            <span>Speicherfehler</span>
+          </span>
+          {onRetrySave && (
+            <button
+              type="button"
+              onClick={onRetrySave}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-500/20 hover:bg-rose-500/30 text-rose-100 border border-rose-400/40 text-[11px] font-['Orbitron'] tracking-wider transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <RefreshCw className="w-3 h-3 shrink-0" />
+              <span>Erneut</span>
+            </button>
+          )}
         </span>
       );
     }

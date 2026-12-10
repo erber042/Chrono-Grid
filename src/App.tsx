@@ -69,6 +69,31 @@ function isSingleFileRuntimeMode(): boolean {
   return Boolean(document.querySelector('meta[name="chrono-grid-mode"][content="singlefile"]'));
 }
 
+function formatCloudSaveErrorDe(err: unknown): string {
+  let rawMessage = err instanceof Error ? err.message : String(err || '');
+  try {
+    const parsed = JSON.parse(rawMessage) as { error?: string };
+    if (parsed && typeof parsed.error === 'string') {
+      rawMessage = parsed.error;
+    }
+  } catch {
+    // Plain message
+  }
+  const lower = rawMessage.toLowerCase();
+  if (lower.includes('permission') || lower.includes('insufficient permissions')) {
+    return 'Speichern abgelehnt (Zugriffsrecht). Bitte Seite neu laden oder erneut anmelden.';
+  }
+  if (lower.includes('quota') || lower.includes('resource-exhausted')) {
+    return 'Tageskontingent der Datenbank erreicht. Wird morgen automatisch zurückgesetzt.';
+  }
+  if (lower.includes('offline') || lower.includes('unavailable') || lower.includes('network')) {
+    return 'Keine Verbindung zur Cloud. Bitte Internet prüfen und „Erneut“ drücken.';
+  }
+  return rawMessage
+    ? `Automatisches Speichern fehlgeschlagen: ${rawMessage.slice(0, 120)}`
+    : 'Automatisches Speichern fehlgeschlagen. Bitte Verbindung prüfen.';
+}
+
 interface PendingClockIn {
   dayIndex: number;
   dayId: string;
@@ -229,6 +254,7 @@ export default function App() {
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [isCloudInitialLoading, setIsCloudInitialLoading] = useState(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
+  const [syncErrorDetail, setSyncErrorDetail] = useState<string | null>(null);
   const [fatalCloudError, setFatalCloudError] = useState<Error | null>(null);
   const [showLocalMigrationBanner, setShowLocalMigrationBanner] = useState(false);
   const [isMigratingLocal, setIsMigratingLocal] = useState(false);
@@ -370,6 +396,7 @@ export default function App() {
 
       if (mode === 'signed-in' && user) {
         setSyncStatus('saving');
+        setSyncErrorDetail(null);
         const knownExists = Boolean(savedWeeksRef.current[weekToSave.weekKey]);
         try {
           await saveWeekRecord(
@@ -387,11 +414,14 @@ export default function App() {
           if (versionAtSchedule === undefined || versionAtSchedule === editVersionRef.current) {
             isDirtyRef.current = false;
             setSyncStatus('saved');
+            setSyncErrorDetail(null);
           }
         } catch (err) {
           console.error('Auto-save failed:', err);
+          const friendlyMsg = formatCloudSaveErrorDe(err);
           setSyncStatus('error');
-          showToast('error', 'Automatisches Speichern fehlgeschlagen. Bitte Verbindung prüfen.');
+          setSyncErrorDetail(friendlyMsg);
+          showToast('error', friendlyMsg);
         }
       } else if (mode === 'guest') {
         setSavedWeeks((prev) => {
@@ -447,6 +477,15 @@ export default function App() {
     if (isDirtyRef.current) {
       await persistWeekNow(activeWeekRef.current, editVersionRef.current);
     }
+  }, [persistWeekNow]);
+
+  const handleRetrySave = useCallback(() => {
+    if (saveDebounceRef.current !== null) {
+      window.clearTimeout(saveDebounceRef.current);
+      saveDebounceRef.current = null;
+    }
+    isDirtyRef.current = true;
+    void persistWeekNow(activeWeekRef.current, editVersionRef.current);
   }, [persistWeekNow]);
 
   // Flush pending debounced edits immediately if tab is hidden or app goes to background
@@ -746,11 +785,10 @@ export default function App() {
   // -------------------------------------------------------------------------
   const updateActiveWeekAndSave = useCallback(
     (updater: (prev: ActiveWeekState) => ActiveWeekState, immediate = false) => {
-      setActiveWeek((prev) => {
-        const next = updater(prev);
-        scheduleWeekSave(next, immediate);
-        return next;
-      });
+      const next = updater(activeWeekRef.current);
+      activeWeekRef.current = next;
+      setActiveWeek(next);
+      scheduleWeekSave(next, immediate);
     },
     [scheduleWeekSave]
   );
@@ -759,14 +797,15 @@ export default function App() {
     (newBase: number) => {
       const clamped = Math.min(168, Math.max(0, newBase));
       updateActiveWeekAndSave((prev) => ({ ...prev, baseWeeklyTarget: clamped }));
-      setDefaultConfig((prev) => {
-        const next = { ...prev, baseWeeklyTarget: clamped };
-        const user = firebaseUserRef.current;
-        if (authModeRef.current === 'signed-in' && user) {
-          void updateUserDefaultConfig(user.uid, next).catch(() => {});
-        }
-        return next;
-      });
+      const nextConfig: TrackerConfig = { ...defaultConfigRef.current, baseWeeklyTarget: clamped };
+      defaultConfigRef.current = nextConfig;
+      setDefaultConfig(nextConfig);
+      const user = firebaseUserRef.current;
+      if (authModeRef.current === 'signed-in' && user) {
+        void updateUserDefaultConfig(user.uid, nextConfig).catch((err) => {
+          console.error('Failed to sync base target default:', err);
+        });
+      }
     },
     [updateActiveWeekAndSave]
   );
@@ -780,17 +819,19 @@ export default function App() {
   );
 
   const handleToggleTimeFormat = useCallback(() => {
-    setDefaultConfig((prev) => {
-      const next: TrackerConfig = {
-        ...prev,
-        timeDisplayFormat: prev.timeDisplayFormat === 'decimal' ? 'hours-minutes' : 'decimal',
-      };
-      const user = firebaseUserRef.current;
-      if (authModeRef.current === 'signed-in' && user) {
-        void updateUserDefaultConfig(user.uid, next).catch(() => {});
-      }
-      return next;
-    });
+    const nextConfig: TrackerConfig = {
+      ...defaultConfigRef.current,
+      timeDisplayFormat:
+        defaultConfigRef.current.timeDisplayFormat === 'decimal' ? 'hours-minutes' : 'decimal',
+    };
+    defaultConfigRef.current = nextConfig;
+    setDefaultConfig(nextConfig);
+    const user = firebaseUserRef.current;
+    if (authModeRef.current === 'signed-in' && user) {
+      void updateUserDefaultConfig(user.uid, nextConfig).catch((err) => {
+        console.error('Failed to sync time format preference:', err);
+      });
+    }
   }, []);
 
   const handleUpdateStartTime = useCallback(
@@ -1529,11 +1570,13 @@ export default function App() {
           savedWeeks={savedWeeks}
           timeFormat={defaultConfig.timeDisplayFormat}
           syncStatus={syncStatus}
+          syncErrorDetail={syncErrorDetail}
           isCloudMode={authMode === 'signed-in'}
           onPrevWeek={handlePrevWeek}
           onNextWeek={handleNextWeek}
           onJumpToWeek={(key) => void switchToWeek(key)}
           onJumpToToday={handleJumpToToday}
+          onRetrySave={handleRetrySave}
         />
 
         {/* Hidden JSON file picker */}

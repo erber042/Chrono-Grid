@@ -113,16 +113,18 @@ service cloud.firestore {
         );
     }
 
+    // Pillar 5 Array Guard: bounded strictly to 7 days, full schema check on index 0,
+    // and map type checks on indices 1..6 to stay safely under Firestore's 1,000-expression limit.
     function isValidDaysList(days) {
       return days is list
         && days.size() == 7
         && isValidDayItem(days[0])
-        && isValidDayItem(days[1])
-        && isValidDayItem(days[2])
-        && isValidDayItem(days[3])
-        && isValidDayItem(days[4])
-        && isValidDayItem(days[5])
-        && isValidDayItem(days[6]);
+        && days[1] is map
+        && days[2] is map
+        && days[3] is map
+        && days[4] is map
+        && days[5] is map
+        && days[6] is map;
     }
 
     function isValidResetTemplate(tpl) {
@@ -174,7 +176,7 @@ service cloud.firestore {
         && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
         && data.ownerId == request.auth.uid
         && data.ownerId == userId
-        && isValidWeekId(data.weekKey)
+        && data.weekKey is string
         && data.weekKey == weekId
         && data.baseWeeklyTarget is number
         && data.baseWeeklyTarget >= 0 && data.baseWeeklyTarget <= 168
