@@ -1,0 +1,8 @@
+{
+  "name": " CHRONO // GRID - Online",
+  "description": "Futuristischer Wochenarbeitszeitrechner im Glasmorphism-Sci-Fi Style mit dynamischer Reststunden-Kaskade, flexiblen Pausen und Urlaubsberechnung.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
