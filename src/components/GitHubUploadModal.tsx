@@ -8,7 +8,11 @@ import {
   AlertCircle,
   Loader2,
 } from 'lucide-react';
-import { FIREBASE_AUTH_SETTINGS_URL, FIREBASE_PROJECT_ID } from '../firebase';
+import {
+  FIREBASE_AUTH_PROVIDERS_URL,
+  FIREBASE_AUTH_SETTINGS_URL,
+  FIREBASE_PROJECT_ID,
+} from '../firebase';
 
 interface GitHubUploadModalProps {
   isOpen: boolean;
@@ -177,15 +181,26 @@ export const GitHubUploadModal: React.FC<GitHubUploadModalProps> = ({
                     Cloud-Login dauerhaft für alle Personen.
                   </span>
                 </div>
-                <a
-                  href={FIREBASE_AUTH_SETTINGS_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-['Orbitron'] font-bold tracking-wider text-cyan-300 hover:text-cyan-200 transition-colors"
-                >
-                  <span>Firebase Authorized domains direkt öffnen</span>
-                  <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                </a>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <a
+                    href={FIREBASE_AUTH_SETTINGS_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs font-['Orbitron'] font-bold tracking-wider text-cyan-300 hover:text-cyan-200 transition-colors"
+                  >
+                    <span>Authorized domains öffnen</span>
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                  </a>
+                  <a
+                    href={FIREBASE_AUTH_PROVIDERS_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs font-['Orbitron'] font-bold tracking-wider text-emerald-300 hover:text-emerald-200 transition-colors"
+                  >
+                    <span>E-Mail/Passwort-Login aktivieren</span>
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                  </a>
+                </div>
               </div>
             </li>
           </ol>

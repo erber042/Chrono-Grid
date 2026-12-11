@@ -15,6 +15,10 @@ Die komplette Online-App (inkl. Anmeldung, „Gerät merken“ und automatischer
    - Öffnen Sie: https://console.firebase.google.com/project/formidable-shade-fdrm3/authentication/settings
    - Klicken Sie bei **Authorized domains** auf **Add domain** und tragen Sie Ihre Domain ein (z. B. `ihr-name.github.io`).
    - *Tipp:* Wenn Sie Schritt 3 vergessen, zeigt der Login-Bildschirm automatisch die genaue Domain mit Kopier-Knopf und Direkt-Link an.
+4. **Einmalig E-Mail/Passwort-Login für iPhone (ohne Google) einschalten**
+   - Öffnen Sie: https://console.firebase.google.com/project/formidable-shade-fdrm3/authentication/providers
+   - Klicken Sie auf **Add new provider → Email/Password → Enable → Save**.
+   - Danach können Sie sich am iPhone direkt per E-Mail & Passwort registrieren/anmelden – oder im Profil Ihres Google-Kontos unter **Passwort** ein Passwort für dasselbe Konto festlegen.
 
 ## Variante B: Ganzes Projekt auf GitHub hochladen
 

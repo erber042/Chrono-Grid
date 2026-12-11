@@ -61,6 +61,7 @@ import { ResetConfirmModal } from './components/ResetConfirmModal';
 import { ClockInConfirmModal } from './components/ClockInConfirmModal';
 import { AuthScreen } from './components/AuthScreen';
 import { GitHubUploadModal } from './components/GitHubUploadModal';
+import { AccountPasswordModal } from './components/AccountPasswordModal';
 import { downloadStandaloneHtml } from './utils/exportStandaloneHtml';
 import { exportBackupJson, parseBackupJson } from './utils/jsonBackup';
 
@@ -252,6 +253,8 @@ export default function App() {
   // Auth & Cloud Sync State
   const [authMode, setAuthMode] = useState<AuthMode>('loading');
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [profileDisplayName, setProfileDisplayName] = useState<string | null>(null);
+  const [, setAuthProviderVersion] = useState(0);
   const [isCloudInitialLoading, setIsCloudInitialLoading] = useState(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
   const [syncErrorDetail, setSyncErrorDetail] = useState<string | null>(null);
@@ -283,6 +286,7 @@ export default function App() {
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
   const [isGitHubUploadModalOpen, setIsGitHubUploadModalOpen] = useState(false);
+  const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
   const [pendingClockIn, setPendingClockIn] = useState<PendingClockIn | null>(null);
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const showGitHubUploadButton = useMemo(() => !isSingleFileRuntimeMode(), []);
@@ -524,12 +528,15 @@ export default function App() {
 
       if (!user) {
         setFirebaseUser(null);
+        setProfileDisplayName(null);
+        setIsAccountModalOpen(false);
         setIsCloudInitialLoading(false);
         setAuthMode((prev) => (prev === 'guest' ? 'guest' : 'signed-out'));
         return;
       }
 
       setFirebaseUser(user);
+      setProfileDisplayName(user.displayName || null);
       setAuthMode('signed-in');
       setIsCloudInitialLoading(true);
       setSyncStatus('idle');
@@ -541,6 +548,9 @@ export default function App() {
 
         defaultConfigRef.current = initialSettings.defaultConfig;
         resetTemplateRef.current = initialSettings.resetTemplate;
+        if (initialSettings.displayName) {
+          setProfileDisplayName(initialSettings.displayName);
+        }
         setDefaultConfig(initialSettings.defaultConfig);
         setPunchState(initialSettings.punchState);
         setResetTemplate(initialSettings.resetTemplate);
@@ -553,6 +563,9 @@ export default function App() {
             if (!settings || isCancelled) return;
             defaultConfigRef.current = settings.defaultConfig;
             resetTemplateRef.current = settings.resetTemplate;
+            if (settings.displayName) {
+              setProfileDisplayName(settings.displayName);
+            }
             setDefaultConfig(settings.defaultConfig);
             setPunchState(settings.punchState);
             setResetTemplate(settings.resetTemplate);
@@ -1383,6 +1396,7 @@ export default function App() {
         isExportModalOpen ||
         isResetModalOpen ||
         isGitHubUploadModalOpen ||
+        isAccountModalOpen ||
         Boolean(pendingClockIn) ||
         e.touches.length !== 1
       ) {
@@ -1398,7 +1412,13 @@ export default function App() {
         lastDx: 0,
       };
     },
-    [isExportModalOpen, isResetModalOpen, isGitHubUploadModalOpen, pendingClockIn]
+    [
+      isExportModalOpen,
+      isResetModalOpen,
+      isGitHubUploadModalOpen,
+      isAccountModalOpen,
+      pendingClockIn,
+    ]
   );
 
   const handleTouchMove = useCallback(
@@ -1510,11 +1530,12 @@ export default function App() {
         <Header
           timeFormat={defaultConfig.timeDisplayFormat}
           hasCustomResetTemplate={Boolean(resetTemplate)}
-          userDisplayName={firebaseUser?.displayName || null}
+          userDisplayName={profileDisplayName || firebaseUser?.displayName || null}
           userEmail={firebaseUser?.email || null}
           isGuestMode={authMode === 'guest'}
           onSignOut={handleSignOut}
           onOpenSignIn={handleOpenSignIn}
+          onOpenAccountModal={() => setIsAccountModalOpen(true)}
           onToggleTimeFormat={handleToggleTimeFormat}
           onOpenExportModal={() => setIsExportModalOpen(true)}
           onExportJson={handleExportJson}
@@ -1726,6 +1747,27 @@ export default function App() {
           onDownloaded={() =>
             showToast('success', 'Fertige index.html für GitHub Pages wurde heruntergeladen.')
           }
+        />
+      )}
+
+      {/* Account & Password Linking Modal (Google + iPhone Email/Password) */}
+      {authMode === 'signed-in' && (
+        <AccountPasswordModal
+          isOpen={isAccountModalOpen}
+          user={firebaseUser}
+          profileDisplayName={profileDisplayName}
+          onClose={() => setIsAccountModalOpen(false)}
+          onPasswordLinked={(updatedUser) => {
+            setFirebaseUser(updatedUser);
+            setAuthProviderVersion((v) => v + 1);
+            showToast(
+              'success',
+              'Passwort verknüpft! Sie können sich jetzt auch am iPhone per E-Mail & Passwort anmelden.'
+            );
+          }}
+          onPasswordChanged={() => {
+            showToast('success', 'Ihr Passwort wurde aktualisiert.');
+          }}
         />
       )}
 

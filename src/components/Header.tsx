@@ -13,6 +13,7 @@ import {
   LogIn,
   User,
   UploadCloud,
+  KeyRound,
 } from 'lucide-react';
 import { TimeDisplayFormat } from '../types';
 
@@ -24,6 +25,7 @@ interface HeaderProps {
   isGuestMode: boolean;
   onSignOut: () => void;
   onOpenSignIn: () => void;
+  onOpenAccountModal: () => void;
   onToggleTimeFormat: () => void;
   onOpenExportModal: () => void;
   onExportJson: () => void;
@@ -42,6 +44,7 @@ export const Header: React.FC<HeaderProps> = ({
   isGuestMode,
   onSignOut,
   onOpenSignIn,
+  onOpenAccountModal,
   onToggleTimeFormat,
   onOpenExportModal,
   onExportJson,
@@ -72,10 +75,15 @@ export const Header: React.FC<HeaderProps> = ({
             {isGuestMode ? (
               <span className="text-amber-300/90 truncate">Gastmodus (nur lokal)</span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 text-cyan-300/90 truncate max-w-[210px] sm:max-w-[320px]">
+              <button
+                type="button"
+                onClick={onOpenAccountModal}
+                title="Konto & Passwort für iPhone / E-Mail-Login verwalten"
+                className="inline-flex items-center gap-1.5 text-cyan-300/90 hover:text-cyan-200 truncate max-w-[230px] sm:max-w-[340px] cursor-pointer transition-colors"
+              >
                 <User className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                 <span className="truncate">{accountLabel}</span>
-              </span>
+              </button>
             )}
           </div>
         </div>
@@ -207,15 +215,27 @@ export const Header: React.FC<HeaderProps> = ({
               <span>Anmelden</span>
             </button>
           ) : (
-            <button
-              type="button"
-              onClick={onSignOut}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-['Orbitron'] tracking-wider bg-white/[0.04] hover:bg-white/[0.1] text-slate-300 hover:text-white border border-white/15 transition-all cursor-pointer whitespace-nowrap shrink-0"
-              title="Von diesem Gerät abmelden"
-            >
-              <LogOut className="w-3.5 h-3.5 text-slate-400" />
-              <span>Abmelden</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={onOpenAccountModal}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-['Orbitron'] tracking-wider bg-white/[0.04] hover:bg-cyan-500/15 text-cyan-200 border border-cyan-500/30 hover:border-cyan-300 transition-all cursor-pointer whitespace-nowrap shrink-0"
+                title="Passwort für iPhone / E-Mail-Login verknüpfen oder ändern"
+              >
+                <KeyRound className="w-3.5 h-3.5 text-cyan-400" />
+                <span>Passwort</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onSignOut}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-['Orbitron'] tracking-wider bg-white/[0.04] hover:bg-white/[0.1] text-slate-300 hover:text-white border border-white/15 transition-all cursor-pointer whitespace-nowrap shrink-0"
+                title="Von diesem Gerät abmelden"
+              >
+                <LogOut className="w-3.5 h-3.5 text-slate-400" />
+                <span>Abmelden</span>
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -298,14 +318,25 @@ export const Header: React.FC<HeaderProps> = ({
               <span>Für Cloud-Sync anmelden</span>
             </button>
           ) : (
-            <button
-              type="button"
-              onClick={() => runMobileAction(onSignOut)}
-              className="col-span-2 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-['Orbitron'] tracking-wider bg-white/[0.05] active:bg-white/[0.1] text-slate-200 border border-white/15 min-h-[44px] cursor-pointer"
-            >
-              <LogOut className="w-4 h-4 text-slate-400 shrink-0" />
-              <span>Abmelden ({accountLabel})</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => runMobileAction(onOpenAccountModal)}
+                className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-['Orbitron'] tracking-wider bg-cyan-500/12 active:bg-cyan-500/25 text-cyan-200 border border-cyan-500/35 min-h-[44px] cursor-pointer"
+              >
+                <KeyRound className="w-4 h-4 text-cyan-300 shrink-0" />
+                <span>Passwort</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => runMobileAction(onSignOut)}
+                className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-['Orbitron'] tracking-wider bg-white/[0.05] active:bg-white/[0.1] text-slate-200 border border-white/15 min-h-[44px] cursor-pointer"
+              >
+                <LogOut className="w-4 h-4 text-slate-400 shrink-0" />
+                <span>Abmelden</span>
+              </button>
+            </>
           )}
         </div>
       )}

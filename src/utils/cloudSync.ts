@@ -13,7 +13,12 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../firebase';
+import {
+  db,
+  getPendingRegistrationDisplayName,
+  handleFirestoreError,
+  OperationType,
+} from '../firebase';
 import {
   DayData,
   PunchState,
@@ -81,7 +86,9 @@ export async function ensureUserProfile(
 
   try {
     const snap = await getDoc(userRef);
-    const cleanDisplayName = (user.displayName || '').trim().slice(0, 100);
+    const cleanDisplayName = (user.displayName || getPendingRegistrationDisplayName() || '')
+      .trim()
+      .slice(0, 100);
     const cleanEmail = (user.email || '').trim().slice(0, 254);
 
     if (!snap.exists()) {
